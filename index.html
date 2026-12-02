@@ -378,8 +378,12 @@ const algoRespondido = () => SECCIONES.some((s) => s.preguntas.some(respondida))
 
 document.getElementById('enviar').addEventListener('click', () => {
   if (!algoRespondido()) return estado(t(UI.vacio));
-  const numero = (new URLSearchParams(location.search).get('wa') || '').replace(/\D/g, '');
-  window.open(`https://wa.me/${numero}?text=${encodeURIComponent(armarTexto())}`, '_blank');
+  // Número opcional (?wa=...). Si falta o no parece un número completo (10 a 15 dígitos),
+  // WhatsApp abre igual y la persona elige a quién mandarlo.
+  const digitos = (new URLSearchParams(location.search).get('wa') || '').replace(/\D/g, '');
+  const numero = digitos.length >= 10 && digitos.length <= 15 ? digitos : '';
+  // Navegación directa en vez de window.open: el navegador interno de WhatsApp e Instagram bloquea ventanas nuevas.
+  location.href = `https://wa.me/${numero}?text=${encodeURIComponent(armarTexto())}`;
 });
 document.getElementById('copiar').addEventListener('click', async () => {
   if (!algoRespondido()) return estado(t(UI.vacio));
