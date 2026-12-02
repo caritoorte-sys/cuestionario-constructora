@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Company & Procore Questionnaire · Cuestionario</title>
+<style>
+  :root {
+    --fondo: #f6f5f2; --papel: #fff; --tinta: #1d2125; --suave: #5f6b76; --borde: #d9dde1;
+    --acento: #c2410c; --acento-suave: #fff1e8; --ok: #15803d; --wa: #1f9d55;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--fondo); color: var(--tinta); }
+  header { position: sticky; top: 0; z-index: 5; background: var(--tinta); color: #fff; padding: 10px 16px; display: flex; align-items: center; gap: 12px; }
+  header h1 { font-size: 15px; font-weight: 600; margin: 0; flex: 1; }
+  .idioma button { background: transparent; color: #fff; border: 1px solid #fff6; border-radius: 6px; padding: 4px 10px; font: inherit; font-size: 14px; cursor: pointer; }
+  .idioma button[aria-pressed="true"] { background: #fff; color: var(--tinta); }
+  .progreso { height: 4px; background: #ffffff33; position: absolute; left: 0; right: 0; bottom: 0; }
+  .progreso div { height: 100%; width: 0; background: var(--acento); transition: width .2s; }
+  main { max-width: 720px; margin: 0 auto; padding: 16px 16px 120px; }
+  .intro, .seccion, .pregunta, .final { background: var(--papel); border: 1px solid var(--borde); border-radius: 10px; padding: 16px; margin-bottom: 12px; }
+  .intro p { margin: 0 0 8px; }
+  .aviso { color: var(--suave); font-size: 14px; }
+  h2 { font-size: 18px; margin: 24px 0 8px; color: var(--acento); }
+  .pregunta h3 { font-size: 16px; margin: 0 0 10px; font-weight: 600; }
+  .pregunta h3 span { color: var(--suave); font-weight: 500; margin-right: 6px; }
+  label.opcion { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--borde); border-radius: 8px; margin-bottom: 6px; cursor: pointer; }
+  label.opcion:has(input:checked) { border-color: var(--acento); background: var(--acento-suave); }
+  input[type=checkbox], input[type=radio] { width: 20px; height: 20px; accent-color: var(--acento); flex: none; }
+  textarea, input[type=text], input[type=number], input[type=tel], select {
+    width: 100%; font: inherit; padding: 10px; border: 1px solid var(--borde); border-radius: 8px; background: #fff; color: var(--tinta);
+  }
+  textarea { min-height: 80px; resize: vertical; }
+  .campo { margin-bottom: 10px; }
+  .campo > span { display: block; font-size: 14px; color: var(--suave); margin-bottom: 4px; }
+  .fila { border-top: 1px solid var(--borde); padding: 10px 0; }
+  .fila:first-of-type { border-top: 0; }
+  .fila > strong { display: block; font-weight: 500; margin-bottom: 6px; }
+  .botones-fila { display: flex; flex-wrap: wrap; gap: 6px; }
+  .botones-fila label { flex: 1 1 auto; text-align: center; padding: 8px 6px; border: 1px solid var(--borde); border-radius: 8px; cursor: pointer; font-size: 14px; }
+  .botones-fila input { position: absolute; opacity: 0; pointer-events: none; }
+  .botones-fila label:has(input:checked) { background: var(--acento); border-color: var(--acento); color: #fff; }
+  .doble { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .acciones { position: fixed; left: 0; right: 0; bottom: 0; background: var(--papel); border-top: 1px solid var(--borde); padding: 10px 16px; display: flex; gap: 8px; justify-content: center; z-index: 5; }
+  .acciones button { font: inherit; font-weight: 600; border-radius: 8px; padding: 12px 14px; cursor: pointer; border: 1px solid var(--borde); background: #fff; color: var(--tinta); }
+  .acciones button.principal { background: var(--wa); border-color: var(--wa); color: #fff; flex: 1; max-width: 360px; }
+  .estado { text-align: center; color: var(--ok); font-size: 14px; min-height: 20px; }
+  :focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<header>
+  <h1 data-t="titulo"></h1>
+  <div class="idioma" role="group" aria-label="Language / Idioma">
+    <button type="button" data-idioma="en">EN</button>
+    <button type="button" data-idioma="es">ES</button>
+  </div>
+  <div class="progreso" aria-hidden="true"><div id="barra"></div></div>
+</header>
+
+<main>
+  <section class="intro">
+    <p><strong data-t="intro1"></strong></p>
+    <p data-t="intro2"></p>
+    <p class="aviso" data-t="intro3"></p>
+    <div class="campo"><span data-t="tuNombre"></span><input type="text" id="nombre" autocomplete="name"></div>
+    <div class="campo"><span data-t="tuEmpresa"></span><input type="text" id="empresa" autocomplete="organization"></div>
+  </section>
+  <form id="formulario" onsubmit="return false"></form>
+  <section class="final">
+    <p><strong data-t="gracias"></strong></p>
+    <p class="aviso" data-t="comoEnviar"></p>
+    <p class="estado" id="estado" role="status"></p>
+  </section>
+</main>
+
+<div class="acciones">
+  <button type="button" class="principal" id="enviar" data-t="enviar"></button>
+  <button type="button" id="copiar" data-t="copiar"></button>
+  <button type="button" id="descargar" data-t="descargar"></button>
+</div>
+
+<script>
+// Formulario de relevamiento independiente: no usa servidores ni guarda datos fuera
+// del celular. Las respuestas viajan solo por WhatsApp (o copiadas / descargadas).
+// Número de destino opcional en el enlace: ...index.html?wa=5491100000000
+
+const UI = {
+  titulo: { en: 'Company & Procore Questionnaire', es: 'Cuestionario de la empresa y Procore' },
+  intro1: { en: "We are designing AI assistants that take repetitive office and field work off your team's plate. Your answers tell us where to start.",
+            es: 'Estamos diseñando asistentes de IA que le sacan a tu equipo el trabajo repetitivo de oficina y de obra. Tus respuestas nos dicen por dónde empezar.' },
+  intro2: { en: 'About 20 minutes. There are no wrong answers: "I don\'t know" is useful too. Your progress is saved on this phone.',
+            es: 'Unos 20 minutos. No hay respuestas incorrectas: "no sé" también sirve. Lo que completes queda guardado en este celular.' },
+  intro3: { en: 'Please do not include passwords, bank details or Social Security numbers.',
+            es: 'No incluyas contraseñas, datos bancarios ni números de seguro social.' },
+  tuNombre: { en: 'Your name', es: 'Tu nombre' },
+  tuEmpresa: { en: 'Company', es: 'Empresa' },
+  otro: { en: 'Other (write it)', es: 'Otro (escribilo)' },
+  respuesta: { en: 'Your answer', es: 'Tu respuesta' },
+  gracias: { en: 'Thank you! / ¡Gracias!', es: '¡Gracias! / Thank you!' },
+  comoEnviar: { en: 'Tap "Send by WhatsApp": WhatsApp opens with your answers written. Just press send. Your answers are not stored anywhere else.',
+                es: 'Tocá "Enviar por WhatsApp": se abre WhatsApp con tus respuestas escritas. Solo tenés que enviar. Tus respuestas no se guardan en ningún otro lugar.' },
+  enviar: { en: 'Send by WhatsApp', es: 'Enviar por WhatsApp' },
+  copiar: { en: 'Copy', es: 'Copiar' },
+  descargar: { en: 'Download', es: 'Descargar' },
+  copiado: { en: 'Answers copied. Paste them in a message.', es: 'Respuestas copiadas. Pegalas en un mensaje.' },
+  descargado: { en: 'File downloaded.', es: 'Archivo descargado.' },
+  vacio: { en: 'You have not answered anything yet.', es: 'Todavía no respondiste nada.' },
+};
+
+const USO = [{ en: 'Every day', es: 'Todos los días' }, { en: 'Sometimes', es: 'A veces' }, { en: 'Never', es: 'Nunca' }, { en: "Don't know", es: 'No sé' }];
+const IDIOMAS = [{ en: 'English', es: 'Inglés' }, { en: 'Spanish', es: 'Español' }, { en: 'Both', es: 'Los dos' }];
+const o = (en, es = en) => ({ en, es });
+
+// Tipos: texto · opciones (varias + "otro") · grilla (una opción por fila) · numeros · escala (1–5 + horas) · campos
+const SECCIONES = [
+  { titulo: o('1 · About you', '1 · Sobre vos'), preguntas: [
+    { id: 'p1', tipo: 'texto', q: o('What is your role, and what do you do in Procore day to day?', '¿Cuál es tu puesto y qué hacés en Procore en el día a día?') },
+    { id: 'p2', tipo: 'texto', q: o('How long have you worked at the company?', '¿Hace cuánto trabajás en la empresa?'), corto: true },
+    { id: 'p3', tipo: 'grilla', q: o('Which language does each group use for work?', '¿Qué idioma usa cada grupo para trabajar?'), columnas: IDIOMAS,
+      filas: [o('Owner', 'Dueño'), o('Office', 'Oficina'), o('Project managers', 'Jefes de obra'), o('Crews', 'Cuadrillas'), o('Clients', 'Clientes'), o('Subcontractors', 'Subcontratistas')] },
+  ]},
+  { titulo: o('2 · The company', '2 · La empresa'), preguntas: [
+    { id: 'p4', tipo: 'opciones', q: o('What kind of work does the company do?', '¿Qué tipo de obras hace la empresa?'),
+      opciones: [o('New homes', 'Casas nuevas'), o('Remodeling', 'Remodelaciones'), o('Commercial', 'Comercial'), o('Industrial'), o('Public works', 'Obra pública')] },
+    { id: 'p5', tipo: 'numeros', q: o('Roughly how many people work at the company?', '¿Cuánta gente trabaja en la empresa, más o menos?'),
+      filas: [o('Office', 'Oficina'), o('Project managers', 'Jefes de obra'), o('Field crews', 'Gente en obra'), o('Subcontractors used regularly', 'Subcontratistas habituales')] },
+    { id: 'p6', tipo: 'campos', q: o('How many jobs are active right now, and what is a typical job?', '¿Cuántas obras hay activas hoy y cómo es una obra típica?'),
+      campos: [o('Active jobs', 'Obras activas'), o('Typical size (US$)', 'Tamaño típico (US$)'), o('Typical length (months)', 'Duración típica (meses)')] },
+    { id: 'p7', tipo: 'texto', q: o('In which states or cities do you work?', '¿En qué estados o ciudades trabajan?'), corto: true },
+  ]},
+  { titulo: o('3 · Procore'), preguntas: [
+    { id: 'p8', tipo: 'grilla', q: o('Which parts of Procore do you use, and how much?', '¿Qué partes de Procore usan y cuánto?'), columnas: USO,
+      filas: [o('Budget', 'Presupuesto'), o('Change orders', 'Órdenes de cambio'), o('Commitments (subcontracts, POs)', 'Contratos y órdenes de compra'),
+              o('Invoicing', 'Facturación'), o('Daily log', 'Parte diario'), o('Timesheets', 'Horas'), o('RFIs'), o('Submittals'),
+              o('Drawings', 'Planos'), o('Photos', 'Fotos'), o('Schedule', 'Cronograma'), o('Punch list'), o('Directory', 'Contactos')] },
+    { id: 'p9', tipo: 'texto', q: o('What do you still track OUTSIDE Procore (spreadsheets, paper, WhatsApp, email)?', '¿Qué siguen llevando FUERA de Procore (planillas, papel, WhatsApp, correo)?') },
+    { id: 'p10', tipo: 'opciones', q: o('Who enters information into Procore?', '¿Quién carga la información en Procore?'), sinOtro: true,
+      opciones: [o('Office', 'Oficina'), o('Project managers', 'Jefes de obra'), o('Superintendents or foremen', 'Capataces'), o('Crews', 'Cuadrillas'), o('Subcontractors', 'Subcontratistas')] },
+    { id: 'p11', tipo: 'opciones', q: o('Is Procore connected to other programs?', '¿Procore está conectado con otros programas?'),
+      opciones: [o('QuickBooks Online'), o('QuickBooks Desktop'), o('Sage'), o('Payroll system', 'Sistema de sueldos'), o('Estimating software', 'Programa de presupuestos'), o('None', 'Ninguno'), o("Don't know", 'No sé')] },
+    { id: 'p12', tipo: 'texto', q: o('Who is the Procore company administrator, and could that person approve connecting a new app?', '¿Quién es el administrador de Procore de la empresa y podría aprobar conectar una aplicación nueva?') },
+  ]},
+  { titulo: o('OneDrive'), preguntas: [
+    { id: 'p12a', tipo: 'opciones', q: o('What do you keep in OneDrive instead of Procore?', '¿Qué guardan en OneDrive en vez de Procore?'),
+      opciones: [o('Budgets or cost spreadsheets (Excel)', 'Presupuestos o planillas de costos'), o('Estimates', 'Cotizaciones'), o('Contracts', 'Contratos'),
+                 o('Supplier invoices or receipts', 'Facturas o comprobantes de proveedores'), o('Photos', 'Fotos'), o('Drawings', 'Planos'), o('Crew hours', 'Horas de cuadrillas')] },
+    { id: 'p12b', tipo: 'opciones', q: o('How are the OneDrive folders organized?', '¿Cómo están organizadas las carpetas de OneDrive?'), sinOtro: true,
+      opciones: [o('One folder per job', 'Una carpeta por obra'), o('By document type', 'Por tipo de documento'), o('By person', 'Por persona'), o('No clear order', 'Sin un orden claro')] },
+    { id: 'p12c', tipo: 'texto', q: o('Is it a company Microsoft 365 account, and who manages it?', '¿Es una cuenta de Microsoft 365 de la empresa y quién la administra?'), corto: true },
+  ]},
+  { titulo: o('4 · Money & accounting', '4 · Plata y contabilidad'), preguntas: [
+    { id: 'p13', tipo: 'opciones', q: o('How do you bill clients?', '¿Cómo le facturan a los clientes?'),
+      opciones: [o('Progress billing (pay apps, AIA G702/G703)', 'Certificados de avance'), o('Fixed payments by milestone', 'Pagos fijos por etapa'),
+                 o('Time & materials', 'Por hora y materiales'), o('One invoice at the end', 'Una factura al final')] },
+    { id: 'p14', tipo: 'opciones', q: o('How do supplier and subcontractor bills arrive?', '¿Cómo llegan las facturas de proveedores y subcontratistas?'),
+      opciones: [o('Email', 'Correo'), o('Paper', 'Papel'), o('Photo by text or WhatsApp', 'Foto por mensaje o WhatsApp'), o('Supplier portal', 'Portal del proveedor')] },
+    { id: 'p14b', tipo: 'texto', q: o('Who enters those bills, and where?', '¿Quién carga esas facturas y dónde?'), corto: true },
+    { id: 'p15', tipo: 'texto', q: o('How do you find out that a job is going over budget, and how late?', '¿Cómo se enteran de que una obra se está pasando del presupuesto, y con cuánto atraso?') },
+    { id: 'p16', tipo: 'texto', q: o('How many days do clients usually take to pay, and how often do you chase late payments?', '¿Cuántos días tardan en pagar los clientes y cada cuánto hay que reclamar pagos atrasados?') },
+    { id: 'p17', tipo: 'campos', q: o('Who approves spending, and above what amount must the owner approve?', '¿Quién aprueba los gastos y desde qué monto tiene que aprobar el dueño?'),
+      campos: [o('Who approves', 'Quién aprueba'), o('Owner approves above (US$)', 'El dueño aprueba desde (US$)')] },
+  ]},
+  { titulo: o('5 · Crews & field', '5 · Cuadrillas y obra'), preguntas: [
+    { id: 'p18', tipo: 'opciones', q: o('How are crew hours recorded today?', '¿Cómo se registran hoy las horas de las cuadrillas?'),
+      opciones: [o('Procore timesheets'), o('Time clock app', 'App de fichaje'), o('Paper', 'Papel'), o('Foreman sends them by text', 'El capataz las manda por mensaje')] },
+    { id: 'p19', tipo: 'opciones', q: o('How does the office talk with the crews?', '¿Cómo se comunica la oficina con las cuadrillas?'),
+      opciones: [o('WhatsApp'), o('Text messages', 'SMS'), o('Phone calls', 'Llamadas'), o('Procore app'), o('Radio')] },
+    { id: 'p20', tipo: 'texto', q: o('Do all foremen have a smartphone, and are they comfortable using apps?', '¿Todos los capataces tienen celular inteligente y se manejan bien con aplicaciones?'), corto: true },
+    { id: 'p21', tipo: 'texto', q: o("How are next week's crews planned, and what usually breaks that plan (weather, inspections, materials)?", '¿Cómo se planifican las cuadrillas de la semana siguiente y qué suele romper ese plan (clima, inspecciones, materiales)?') },
+  ]},
+  { titulo: o('6 · Leads & estimates', '6 · Clientes nuevos y presupuestos'), preguntas: [
+    { id: 'p22', tipo: 'opciones', q: o('How do new clients reach you?', '¿Cómo llegan los clientes nuevos?'),
+      opciones: [o('Phone calls', 'Llamadas'), o('Website form', 'Formulario de la web'), o('Email', 'Correo'), o('Referrals', 'Recomendaciones'), o('Bid invitations', 'Invitaciones a cotizar'), o('Social media', 'Redes sociales')] },
+    { id: 'p23', tipo: 'texto', q: o('How many calls or inquiries go unanswered in a normal week, and who answers them?', '¿Cuántas llamadas o consultas quedan sin responder en una semana normal, y quién las atiende?') },
+    { id: 'p24', tipo: 'campos', q: o('How long does it take to send an estimate, and with what tool?', '¿Cuánto tardan en mandar un presupuesto y con qué herramienta?'),
+      campos: [o('Days', 'Días'), o('Tool', 'Herramienta')] },
+  ]},
+  { titulo: o('7 · Suppliers & paperwork', '7 · Proveedores y papeles'), preguntas: [
+    { id: 'p25', tipo: 'texto', q: o('How are materials ordered, and how do you check they arrived complete and at the right price?', '¿Cómo se piden los materiales y cómo controlan que llegaron completos y al precio acordado?') },
+    { id: 'p26', tipo: 'opciones', q: o('Which paperwork takes the most time?', '¿Qué papeles llevan más tiempo?'),
+      opciones: [o('Permits & inspections', 'Permisos e inspecciones'), o('Change orders', 'Órdenes de cambio'), o('Lien waivers'),
+                 o('Subcontractor insurance certificates (COIs)', 'Seguros de subcontratistas'), o('Contracts', 'Contratos'), o('Daily reports', 'Partes diarios')] },
+  ]},
+  { titulo: o('8 · Pain points', '8 · Lo que más duele'), preguntas: [
+    { id: 'p27', tipo: 'escala', q: o('Rate how much each area hurts today (1 = no problem, 5 = big problem) and the hours lost per week.', 'Calificá cuánto duele cada área hoy (1 = sin problema, 5 = problema grande) y las horas perdidas por semana.'),
+      filas: [o('Answering calls & new clients', 'Atender llamadas y clientes nuevos'), o('Making estimates', 'Armar presupuestos'), o('Planning crews', 'Organizar cuadrillas'),
+              o('Tracking hours & payroll', 'Horas y sueldos'), o('Controlling job costs', 'Controlar costos de obra'), o('Ordering materials', 'Pedir materiales'),
+              o('Change orders', 'Órdenes de cambio'), o('Billing & collecting', 'Facturar y cobrar'), o('Permits & paperwork', 'Permisos y papeles'),
+              o('Keeping the owner informed', 'Mantener informado al dueño')] },
+    { id: 'p28', tipo: 'texto', q: o('If an assistant could take ONE task off your plate tomorrow, which would it be?', 'Si un asistente pudiera sacarte UNA tarea de encima mañana, ¿cuál sería?') },
+    { id: 'p29', tipo: 'texto', q: o('What mistake costs the company the most money, and how often does it happen?', '¿Qué error le cuesta más plata a la empresa y cada cuánto pasa?') },
+  ]},
+  { titulo: o('9 · Access & approval rules', '9 · Accesos y reglas de aprobación'), preguntas: [
+    { id: 'p30', tipo: 'opciones', q: o("What should the assistants NEVER do without a person's OK?", '¿Qué NO deberían hacer nunca los asistentes sin el OK de una persona?'),
+      opciones: [o('Message a client', 'Escribirle a un cliente'), o('Send an estimate or invoice', 'Mandar un presupuesto o factura'), o('Order materials', 'Pedir materiales'),
+                 o('Change the schedule', 'Cambiar el cronograma'), o('Message a crew', 'Escribirle a una cuadrilla')] },
+    { id: 'p31', tipo: 'campos', q: o('Who should receive the daily summary, and how?', '¿Quién debería recibir el resumen diario y por dónde?'),
+      campos: [o('Name or role', 'Nombre o puesto'), o('By (email, text, WhatsApp, app)', 'Por (correo, SMS, WhatsApp, app)')] },
+    { id: 'p32', tipo: 'texto', q: o('Anything else we should know?', '¿Algo más que debamos saber?') },
+  ]},
+];
+
+const CLAVE = 'relevamiento-constructora-v1';
+let datos = cargar();
+let idioma = datos.idioma ?? ((navigator.language || 'en').toLowerCase().startsWith('es') ? 'es' : 'en');
+
+function cargar() {
+  try { return JSON.parse(localStorage.getItem(CLAVE)) || {}; } catch { return {}; }
+}
+function guardar() {
+  datos.nombre = document.getElementById('nombre').value;
+  datos.empresa = document.getElementById('empresa').value;
+  try { localStorage.setItem(CLAVE, JSON.stringify(datos)); } catch { /* modo privado: sigue sin guardar */ }
+  actualizarProgreso();
+}
+const t = (obj) => obj[idioma] ?? obj.en;
+const el = (tag, attrs = {}, ...hijos) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'texto') n.textContent = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+  }
+  hijos.forEach((h) => h && n.append(h));
+  return n;
+};
+
+function render() {
+  document.documentElement.lang = idioma;
+  document.querySelectorAll('[data-t]').forEach((n) => { n.textContent = t(UI[n.dataset.t]); });
+  document.querySelectorAll('[data-idioma]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.idioma === idioma)));
+  document.getElementById('nombre').value = datos.nombre ?? '';
+  document.getElementById('empresa').value = datos.empresa ?? '';
+  const form = document.getElementById('formulario');
+  form.replaceChildren();
+  let n = 0;
+  for (const s of SECCIONES) {
+    form.append(el('h2', { texto: t(s.titulo) }));
+    for (const p of s.preguntas) {
+      n += 1;
+      form.append(renderPregunta(p, n));
+    }
+  }
+  actualizarProgreso();
+}
+
+function renderPregunta(p, n) {
+  const caja = el('fieldset', { class: 'pregunta', style: 'border:1px solid var(--borde)' });
+  const titulo = el('h3'); titulo.append(el('span', { texto: `${n}.` }), t(p.q));
+  caja.append(el('legend', { class: 'sr', style: 'display:none', texto: t(p.q) }), titulo);
+  const r = datos[p.id] ??= {};
+
+  if (p.tipo === 'texto') {
+    const campo = p.corto ? el('input', { type: 'text' }) : el('textarea');
+    campo.setAttribute('aria-label', t(UI.respuesta));
+    campo.value = r.texto ?? '';
+    campo.addEventListener('input', () => { r.texto = campo.value; guardar(); });
+    caja.append(campo);
+  }
+  if (p.tipo === 'opciones') {
+    r.marcadas ??= [];
+    p.opciones.forEach((op, i) => {
+      const cb = el('input', { type: 'checkbox' });
+      cb.checked = r.marcadas.includes(i);
+      cb.addEventListener('change', () => {
+        r.marcadas = cb.checked ? [...new Set([...r.marcadas, i])] : r.marcadas.filter((x) => x !== i);
+        guardar();
+      });
+      caja.append(el('label', { class: 'opcion' }, cb, t(op)));
+    });
+    if (!p.sinOtro) {
+      const otro = el('input', { type: 'text', placeholder: t(UI.otro), 'aria-label': t(UI.otro) });
+      otro.value = r.otro ?? '';
+      otro.addEventListener('input', () => { r.otro = otro.value; guardar(); });
+      caja.append(otro);
+    }
+  }
+  if (p.tipo === 'grilla') {
+    r.filas ??= {};
+    p.filas.forEach((fila, i) => {
+      const grupo = el('div', { class: 'botones-fila', role: 'radiogroup', 'aria-label': t(fila) });
+      p.columnas.forEach((col, j) => {
+        const rb = el('input', { type: 'radio', name: `${p.id}-${i}` });
+        rb.checked = r.filas[i] === j;
+        rb.addEventListener('change', () => { r.filas[i] = j; guardar(); });
+        grupo.append(el('label', {}, rb, t(col)));
+      });
+      caja.append(el('div', { class: 'fila' }, el('strong', { texto: t(fila) }), grupo));
+    });
+  }
+  if (p.tipo === 'numeros' || p.tipo === 'campos') {
+    r.valores ??= {};
+    const items = p.tipo === 'numeros' ? p.filas : p.campos;
+    items.forEach((item, i) => {
+      const inp = el('input', { type: p.tipo === 'numeros' ? 'number' : 'text', inputmode: p.tipo === 'numeros' ? 'numeric' : 'text', min: '0' });
+      inp.value = r.valores[i] ?? '';
+      inp.addEventListener('input', () => { r.valores[i] = inp.value; guardar(); });
+      caja.append(el('label', { class: 'campo' }, el('span', { texto: t(item) }), inp));
+    });
+  }
+  if (p.tipo === 'escala') {
+    r.filas ??= {};
+    p.filas.forEach((fila, i) => {
+      const f = (r.filas[i] ??= {});
+      const grupo = el('div', { class: 'botones-fila', role: 'radiogroup', 'aria-label': t(fila) });
+      [1, 2, 3, 4, 5].forEach((v) => {
+        const rb = el('input', { type: 'radio', name: `${p.id}-${i}` });
+        rb.checked = f.nivel === v;
+        rb.addEventListener('change', () => { f.nivel = v; guardar(); });
+        grupo.append(el('label', {}, rb, String(v)));
+      });
+      const horas = el('input', { type: 'number', inputmode: 'decimal', min: '0', placeholder: idioma === 'es' ? 'Horas por semana' : 'Hours per week' });
+      horas.setAttribute('aria-label', idioma === 'es' ? 'Horas perdidas por semana' : 'Hours lost per week');
+      horas.value = f.horas ?? '';
+      horas.addEventListener('input', () => { f.horas = horas.value; guardar(); });
+      caja.append(el('div', { class: 'fila' }, el('strong', { texto: t(fila) }), grupo, el('div', { style: 'margin-top:6px' }, horas)));
+    });
+  }
+  return caja;
+}
+
+// ¿La pregunta tiene alguna respuesta?
+function respondida(p) {
+  const r = datos[p.id];
+  if (!r) return false;
+  if (r.texto?.trim() || r.otro?.trim()) return true;
+  if (r.marcadas?.length) return true;
+  if (r.valores && Object.values(r.valores).some((v) => String(v).trim())) return true;
+  if (r.filas && Object.values(r.filas).some((v) => (typeof v === 'number') || v?.nivel || String(v?.horas ?? '').trim())) return true;
+  return false;
+}
+
+function actualizarProgreso() {
+  const todas = SECCIONES.flatMap((s) => s.preguntas);
+  const hechas = todas.filter(respondida).length;
+  document.getElementById('barra').style.width = `${Math.round((hechas / todas.length) * 100)}%`;
+}
+
+// Texto que se envía. Las preguntas van en castellano para quien lo recibe;
+// las respuestas quedan tal cual las escribió la persona.
+function armarTexto() {
+  const L = [];
+  L.push('*CUESTIONARIO CONSTRUCTORA*');
+  L.push(`Nombre: ${datos.nombre || '-'} · Empresa: ${datos.empresa || '-'} · Idioma usado: ${idioma.toUpperCase()}`);
+  L.push(`Fecha: ${new Date().toLocaleString('es-AR')}`);
+  let n = 0;
+  const sinResponder = [];
+  for (const s of SECCIONES) {
+    if (s.preguntas.some(respondida)) L.push('', `*${s.titulo.es.toUpperCase()}*`);
+    for (const p of s.preguntas) {
+      n += 1;
+      const r = datos[p.id] ?? {};
+      // Las preguntas sin responder no se repiten: se listan al final (el mensaje queda más corto)
+      if (!respondida(p)) { sinResponder.push(n); continue; }
+      L.push(`${n}. ${p.q.es}`);
+      if (p.tipo === 'texto') L.push(`   ${r.texto.trim()}`);
+      if (p.tipo === 'opciones') {
+        for (const i of r.marcadas ?? []) L.push(`   [x] ${p.opciones[i].es}`);
+        if (r.otro?.trim()) L.push(`   Otro: ${r.otro.trim()}`);
+      }
+      if (p.tipo === 'grilla') p.filas.forEach((f, i) => { if (typeof r.filas?.[i] === 'number') L.push(`   ${f.es}: ${p.columnas[r.filas[i]].es}`); });
+      if (p.tipo === 'numeros' || p.tipo === 'campos') {
+        (p.tipo === 'numeros' ? p.filas : p.campos).forEach((it, i) => { if (String(r.valores?.[i] ?? '').trim()) L.push(`   ${it.es}: ${r.valores[i]}`); });
+      }
+      if (p.tipo === 'escala') {
+        p.filas.forEach((f, i) => {
+          const v = r.filas?.[i];
+          if (v?.nivel || String(v?.horas ?? '').trim()) L.push(`   ${f.es}: ${v.nivel ?? '-'}/5 · ${String(v.horas ?? '').trim() || '-'} h/sem`);
+        });
+      }
+    }
+  }
+  if (sinResponder.length) L.push('', `Sin responder: ${sinResponder.join(', ')}`);
+  return L.join('\n');
+}
+
+function estado(msg) { document.getElementById('estado').textContent = msg; }
+const algoRespondido = () => SECCIONES.some((s) => s.preguntas.some(respondida));
+
+document.getElementById('enviar').addEventListener('click', () => {
+  if (!algoRespondido()) return estado(t(UI.vacio));
+  const numero = (new URLSearchParams(location.search).get('wa') || '').replace(/\D/g, '');
+  window.open(`https://wa.me/${numero}?text=${encodeURIComponent(armarTexto())}`, '_blank');
+});
+document.getElementById('copiar').addEventListener('click', async () => {
+  if (!algoRespondido()) return estado(t(UI.vacio));
+  try { await navigator.clipboard.writeText(armarTexto()); estado(t(UI.copiado)); }
+  catch { estado('No se pudo copiar automáticamente. Usá Descargar.'); }
+});
+document.getElementById('descargar').addEventListener('click', () => {
+  if (!algoRespondido()) return estado(t(UI.vacio));
+  const url = URL.createObjectURL(new Blob([armarTexto()], { type: 'text/plain;charset=utf-8' }));
+  const a = el('a', { href: url, download: `cuestionario-${(datos.empresa || 'constructora').replace(/[^\w-]+/g, '-')}.txt` });
+  document.body.append(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  estado(t(UI.descargado));
+});
+document.querySelectorAll('[data-idioma]').forEach((b) => b.addEventListener('click', () => { idioma = datos.idioma = b.dataset.idioma; guardar(); render(); }));
+document.getElementById('nombre').addEventListener('input', guardar);
+document.getElementById('empresa').addEventListener('input', guardar);
+render();
+</script>
+</body>
+</html>
