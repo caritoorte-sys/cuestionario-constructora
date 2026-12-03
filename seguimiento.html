@@ -75,15 +75,14 @@
 </main>
 
 <div class="acciones">
-  <button type="button" class="principal" id="enviar" data-t="enviar"></button>
+  <button type="button" class="principal" id="descargar" data-t="descargar"></button>
+  <button type="button" id="guardarBtn" data-t="guardarBtn"></button>
   <button type="button" id="copiar" data-t="copiar"></button>
-  <button type="button" id="descargar" data-t="descargar"></button>
 </div>
 
 <script>
-// Formulario de relevamiento independiente: no usa servidores ni guarda datos fuera
-// del celular. Las respuestas viajan solo por WhatsApp (o copiadas / descargadas).
-// Número de destino opcional en el enlace: ...index.html?wa=5491100000000
+// Formulario independiente: no usa servidores ni envía nada. Las respuestas se guardan solas
+// en el dispositivo y se descargan como archivo de texto (o se copian).
 
 const UI = {
   titulo: { en: 'Follow-up questions · Agente Constructora', es: 'Preguntas de seguimiento · Agente Constructora' },
@@ -98,11 +97,12 @@ const UI = {
   otro: { en: 'Other (write it)', es: 'Otro (escríbelo)' },
   respuesta: { en: 'Your answer', es: 'Tu respuesta' },
   gracias: { en: 'Thank you! / ¡Gracias!', es: '¡Gracias! / Thank you!' },
-  comoEnviar: { en: 'Tap "Send by WhatsApp": WhatsApp opens with your answers written. Just press send. Your answers are not stored anywhere else.',
-                es: 'Toca "Enviar por WhatsApp": se abre WhatsApp con tus respuestas escritas. Solo tienes que enviar. Tus respuestas no se guardan en ningún otro lugar.' },
-  enviar: { en: 'Send by WhatsApp', es: 'Enviar por WhatsApp' },
+  comoEnviar: { en: 'Your answers are saved on this device as you type. When you finish, tap "Download answers" to get the file. Nothing is sent anywhere.',
+                es: 'Tus respuestas se guardan solas en este dispositivo mientras escribes. Cuando termines, toca "Descargar respuestas" para bajar el archivo. No se envía nada a ningún lado.' },
+  guardarBtn: { en: 'Save', es: 'Guardar' },
+  guardado: { en: 'Saved on this device. You can close and come back later.', es: 'Guardado en este dispositivo. Puedes cerrar y seguir después.' },
   copiar: { en: 'Copy', es: 'Copiar' },
-  descargar: { en: 'Download', es: 'Descargar' },
+  descargar: { en: 'Download answers', es: 'Descargar respuestas' },
   copiado: { en: 'Answers copied. Paste them in a message.', es: 'Respuestas copiadas. Pégalas en un mensaje.' },
   descargado: { en: 'File downloaded.', es: 'Archivo descargado.' },
   vacio: { en: 'You have not answered anything yet.', es: 'Todavía no respondiste nada.' },
@@ -351,15 +351,7 @@ function armarTexto() {
 function estado(msg) { document.getElementById('estado').textContent = msg; }
 const algoRespondido = () => SECCIONES.some((s) => s.preguntas.some(respondida));
 
-document.getElementById('enviar').addEventListener('click', () => {
-  if (!algoRespondido()) return estado(t(UI.vacio));
-  // Número opcional (?wa=...). Si falta o no parece un número completo (10 a 15 dígitos),
-  // WhatsApp abre igual y la persona elige a quién mandarlo.
-  const digitos = (new URLSearchParams(location.search).get('wa') || '').replace(/\D/g, '');
-  const numero = digitos.length >= 10 && digitos.length <= 15 ? digitos : '';
-  // Navegación directa en vez de window.open: el navegador interno de WhatsApp e Instagram bloquea ventanas nuevas.
-  location.href = `https://wa.me/${numero}?text=${encodeURIComponent(armarTexto())}`;
-});
+document.getElementById('guardarBtn').addEventListener('click', () => { guardar(); estado(t(UI.guardado)); });
 document.getElementById('copiar').addEventListener('click', async () => {
   if (!algoRespondido()) return estado(t(UI.vacio));
   try { await navigator.clipboard.writeText(armarTexto()); estado(t(UI.copiado)); }
